@@ -86,6 +86,7 @@ export interface TableSessionCheckoutResult {
 export interface DineInCanonicalLine {
   lineKey: string;
   productId: string | null;
+  menuThumbnailUrl?: string | null;
   productNameZh: string;
   productNameVi?: string | null;
   productNameEn?: string | null;

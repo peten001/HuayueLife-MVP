@@ -103,6 +103,34 @@ describe('TableBillDetail canonical-state UI', () => {
     expect(wrapper.get('.table-item-summary-row__name strong').text()).toBe('Beef pho');
   });
 
+  it('shows the compressed dish thumbnail and falls back to a placeholder if it fails', async () => {
+    const state = canonical();
+    state.items[0]!.menuThumbnailUrl = '/uploads/product-thumbnails/1/hash-menu.webp';
+    const wrapper = mountDetail({ canonicalState: state });
+    const image = wrapper.get('.canonical-table-item-row__thumbnail img');
+    expect(image.attributes('src')).toContain('/uploads/product-thumbnails/1/hash-menu.webp');
+    expect(image.attributes('loading')).toBe('lazy');
+    expect(image.attributes('alt')).toBe('');
+
+    await image.trigger('error');
+    expect(wrapper.find('.canonical-table-item-row__thumbnail img').exists()).toBe(false);
+    expect(wrapper.find('.canonical-table-item-row__thumbnail svg').exists()).toBe(true);
+  });
+
+  it('falls back to the Chinese product name when the selected language is missing', async () => {
+    const state = canonical();
+    state.items[0]!.productNameVi = '   ';
+    state.items[0]!.productNameEn = null;
+    const wrapper = mountDetail({ canonicalState: state });
+
+    setLocale('vi');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('.canonical-table-item-row__title').text()).toBe('牛肉粉');
+    setLocale('en');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('.canonical-table-item-row__title').text()).toBe('牛肉粉');
+  });
+
   it('keeps three-digit quantities and long amounts complete', () => {
     const state = canonical(123);
     state.items[0]!.subtotalVnd = '14000000';

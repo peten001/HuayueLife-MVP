@@ -27,6 +27,15 @@ describe('DineInCanonicalStateService builder', () => {
     })]);
   });
 
+  it('carries the existing compressed menu thumbnail to the public bill line', () => {
+    const input = source();
+    input.items[0]!.menuThumbnailUrl = '/uploads/product-thumbnails/31/menu-224.webp';
+    const state = service.build(input);
+
+    expect(state.items[0]?.menuThumbnailUrl).toBe('/uploads/product-thumbnails/31/menu-224.webp');
+    expect(service.toPublicState(state).items[0]?.menuThumbnailUrl).toBe('/uploads/product-thumbnails/31/menu-224.webp');
+  });
+
   it('keeps each source notification quantity for allocation without exposing it in the public bill', () => {
     const input = source();
     input.items[0]!.productionNotifiedQuantity = 1;

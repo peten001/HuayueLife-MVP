@@ -339,7 +339,7 @@ function state(quantity: number, lockedQuantity: number, blockers: string[], emp
     sessionId: '51', tableId: '11', tableNo: 'A01', tableName: null, openedAt: '2026-08-30T00:00:00.000Z',
     sessionStatus: 'OPEN', revision: `dcs2:sha256:${quantity.toString().padStart(64, '0')}`,
     items: empty ? [] : [{
-      lineKey, productId: '31', productNameZh: '鱼香茄子', productNameVi: null, productNameEn: null,
+      lineKey, productId: '31', menuThumbnailUrl: null, productNameZh: '鱼香茄子', productNameVi: null, productNameEn: null,
       remark: '', optionSignature: '', activeSince: '2026-08-30T00:00:01.000Z', displayOrderKey: '2026-08-30T00:00:01.000Z:71:line', unitPriceVnd: '12000', quantity,
       lockedQuantity, unnotifiedQuantity: 0, adjustableQuantity: quantity - lockedQuantity,
       subtotalVnd: (BigInt(quantity) * 12_000n).toString(), adjustability: lockedQuantity === quantity ? 'LOCKED' : 'RETURN',

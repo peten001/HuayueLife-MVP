@@ -47,6 +47,7 @@ export type DineInCanonicalItemRow = {
   id: bigint;
   orderId: bigint;
   productId: bigint | null;
+  menuThumbnailUrl?: string | null;
   productNameZhSnapshot: string;
   productNameZh: string | null;
   productNameVi: string | null;
@@ -78,6 +79,7 @@ export type DineInCanonicalSource = {
 export type DineInCanonicalLineInternal = {
   lineKey: string;
   productId: string | null;
+  menuThumbnailUrl: string | null;
   productNameZh: string;
   productNameVi: string | null;
   productNameEn: string | null;
@@ -192,7 +194,7 @@ export class DineInCanonicalStateService {
                 productId: true,
                 productNameZhSnapshot: true,
                 product: {
-                  select: { nameZh: true, nameVi: true, nameEn: true },
+                  select: { nameZh: true, nameVi: true, nameEn: true, menuThumbnailUrl: true },
                 },
                 remark: true,
                 unitPriceVnd: true,
@@ -236,6 +238,7 @@ export class DineInCanonicalStateService {
         id: item.id,
         orderId: item.orderId,
         productId: item.productId,
+        menuThumbnailUrl: item.product?.menuThumbnailUrl ?? null,
         productNameZhSnapshot: item.productNameZhSnapshot,
         productNameZh: item.product?.nameZh ?? null,
         productNameVi: item.product?.nameVi ?? null,
@@ -358,7 +361,7 @@ export class DineInCanonicalStateService {
     const products = productIds.length
       ? await tx.product.findMany({
           where: { id: { in: productIds } },
-          select: { id: true, nameZh: true, nameVi: true, nameEn: true },
+          select: { id: true, nameZh: true, nameVi: true, nameEn: true, menuThumbnailUrl: true },
         })
       : [];
     const productsById = new Map(
@@ -399,6 +402,7 @@ export class DineInCanonicalStateService {
           id: item.id,
           orderId: item.order_id,
           productId: item.product_id,
+          menuThumbnailUrl: product?.menuThumbnailUrl ?? null,
           productNameZhSnapshot: item.product_name_zh_snapshot,
           productNameZh: product?.nameZh ?? null,
           productNameVi: product?.nameVi ?? null,
@@ -453,6 +457,7 @@ export class DineInCanonicalStateService {
       const current = grouped.get(lineKey) ?? {
         lineKey,
         productId: item.productId?.toString() ?? null,
+        menuThumbnailUrl: item.menuThumbnailUrl ?? null,
         productNameZh: item.productNameZh ?? item.productNameZhSnapshot,
         productNameVi: item.productNameVi,
         productNameEn: item.productNameEn,

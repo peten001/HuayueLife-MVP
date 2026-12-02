@@ -8,6 +8,7 @@ import DineInActionDock from '@/features/dine-in/DineInActionDock.vue';
 import MobileV2BillActionDock from '@/mobile-v2/MobileV2BillActionDock.vue';
 import DishReturnStatus from '@/components/orders/DishReturnStatus.vue';
 import TableReservationList from '@/components/tables/TableReservationList.vue';
+import { resolveMediaUrl } from '@/domain/media';
 import type { ArrivalReservation } from '@huayue-life/shared';
 
 const props = defineProps<{
@@ -85,6 +86,7 @@ const tableStatusLabel = computed(() => {
 });
 const mobileActionsOpen = ref(false);
 const mobileActionsRoot = ref<HTMLElement | null>(null);
+const failedThumbnailUrls = ref(new Set<string>());
 
 function closeMobileActionsOnOutside(event: PointerEvent) {
   if (!mobileActionsRoot.value?.contains(event.target as Node)) mobileActionsOpen.value = false;
@@ -110,9 +112,21 @@ onBeforeUnmount(() => {
 });
 
 function canonicalName(line: DineInCanonicalLine) {
-  if (locale.value === 'vi') return line.productNameVi || line.productNameZh;
-  if (locale.value === 'en') return line.productNameEn || line.productNameZh;
+  if (locale.value === 'vi') return line.productNameVi?.trim() || line.productNameZh;
+  if (locale.value === 'en') return line.productNameEn?.trim() || line.productNameZh;
   return line.productNameZh;
+}
+
+function dishThumbnailUrl(line: DineInCanonicalLine) {
+  const url = resolveMediaUrl(line.menuThumbnailUrl);
+  return url && !failedThumbnailUrls.value.has(url) ? url : '';
+}
+
+function handleThumbnailError(event: Event) {
+  const image = event.currentTarget as HTMLImageElement;
+  const url = image.currentSrc || image.src;
+  if (!url || failedThumbnailUrls.value.has(url)) return;
+  failedThumbnailUrls.value = new Set([...failedThumbnailUrls.value, url]);
 }
 
 function decreaseDisabled(line: DineInCanonicalLine) {
@@ -186,9 +200,15 @@ function priceCanExpand(line: DineInCanonicalLine) {
         <div class="table-item-summary-list" data-testid="table-item-summary">
           <article v-for="entry in canonicalLines" :key="entry.lineKey" class="table-item-summary-row canonical-table-item-row" :class="{ 'table-item-summary-row--extended-price': priceCanExpand(entry), 'dish-fully-returned': entry.quantity === 0 && entry.returnedQuantity }" :data-product-id="entry.productId" :data-line-key="entry.lineKey">
             <div class="table-item-summary-row__name">
-              <strong :title="canonicalName(entry)">{{ canonicalName(entry) }}</strong>
-              <small v-if="entry.remark">{{ entry.remark }}</small>
-              <DishReturnStatus :quantity="entry.quantity" :returned-quantity="entry.returnedQuantity" />
+              <span class="canonical-table-item-row__thumbnail" aria-hidden="true">
+                <img v-if="dishThumbnailUrl(entry)" :src="dishThumbnailUrl(entry)" alt="" width="44" height="44" loading="lazy" decoding="async" @error="handleThumbnailError">
+                <UtensilsCrossed v-else :size="19" aria-hidden="true" />
+              </span>
+              <span class="canonical-table-item-row__name-content">
+                <strong class="canonical-table-item-row__title" :title="canonicalName(entry)">{{ canonicalName(entry) }}</strong>
+                <small v-if="entry.remark">{{ entry.remark }}</small>
+                <DishReturnStatus :quantity="entry.quantity" :returned-quantity="entry.returnedQuantity" />
+              </span>
             </div>
             <div v-if="entry.quantity > 0" class="committed-item-stepper" :class="{ 'committed-item-stepper--wide-quantity': entry.quantity >= 100 }" :aria-label="t('ordering.quantityFor', { name: canonicalName(entry) })">
               <button type="button" data-testid="decrease-canonical-line" :aria-label="`${t('itemAdjustment.decrease')} ${canonicalName(entry)}`" :disabled="decreaseDisabled(entry)" :title="decreaseDisabled(entry) ? t('itemAdjustment.unavailable') : t('itemAdjustment.decrease')" @click="emit('decreaseLine', entry)"><Minus :size="16" aria-hidden="true" /></button>
@@ -259,9 +279,13 @@ function priceCanExpand(line: DineInCanonicalLine) {
 }
 @keyframes production-notify-spin { to { transform: rotate(360deg); } }
 .canonical-table-item-row { grid-template-columns: minmax(0, 1fr) 116px auto !important; }
-.canonical-table-item-row .table-item-summary-row__name { grid-column: 1 !important; }
+.canonical-table-item-row .table-item-summary-row__name { display: flex; grid-column: 1 !important; align-items: flex-start; gap: 8px; min-width: 0; }
+.canonical-table-item-row__thumbnail { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; overflow: hidden; border-radius: 8px; color: var(--cashier-shell-muted); background: var(--cashier-white-alpha-08); }
+.canonical-table-item-row__thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.canonical-table-item-row__name-content { display: grid; flex: 1 1 auto; align-content: center; gap: 3px; min-width: 0; }
+.canonical-table-item-row__title { display: block; min-width: 0; overflow: visible !important; font-size: 12px; line-height: 1.35; text-overflow: clip !important; white-space: normal !important; overflow-wrap: anywhere; }
 .canonical-table-item-row .committed-item-stepper { grid-column: 2 !important; }
-.canonical-table-item-row .table-item-summary-row__item-price { grid-column: 3 !important; }
+.canonical-table-item-row .table-item-summary-row__item-price { display: block !important; grid-column: 3 !important; min-width: max-content; }
 .dish-fully-returned .table-item-summary-row__name strong { text-decoration: line-through; color: var(--cashier-shell-muted); }
 .returned-item-quantity { grid-column: 2; text-align: center; color: var(--cashier-shell-muted); }
 .table-bill-shell__body.has-reservations { display: flex; flex-direction: column; }
